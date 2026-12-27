@@ -19,10 +19,12 @@
   등록한다. 배포 주소는
   `https://eykang38600-prog.github.io/toss-geuttae-geudongne/`이고,
   카카오에 등록할 값은 `https://eykang38600-prog.github.io`이다.
-  `.github/workflows/pages.yml`이 main 푸시 때 자동 배포한다.
+  배포 방법: GitHub 저장소 Settings → Pages → Build and deployment에서
+  Source를 "Deploy from a branch", Branch를 `main` / `(root)`로 저장한다.
+  (워크플로 파일 업로드는 Muse GitHub 앱 권한으로 막혀 브랜치 배포로 한다.)
   저장소가 비공개라 요금제에 따라 Pages가 안 될 수 있다. 그 경우
-  저장소 Settings → Pages에서 사용 가능 여부를 확인하거나, 저장소를
-  공개로 바꾸는 결정이 필요하다(사용자 결정).
+  저장소를 공개로 바꾸는 결정이 필요하다(사용자 결정).
+  2026-12-27 확인 시 배포 주소는 아직 404였다(Pages 미설정).
 - JavaScript 키는 브라우저에서 보이는 공개 키다. 도메인 제한이 자물쇠 역할을
   하므로, 등록한 도메인에서만 동작한다. (어드민 키와는 다르다 — 어드민 키는
   절대 코드/채팅에 넣지 않는다.)
