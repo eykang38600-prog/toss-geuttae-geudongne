@@ -27,13 +27,54 @@
     <p class="hint">올린 사진은 이 기기 화면에서만 보여요. 아직 서버에 저장되지 않아요.</p>
   </header>
 
+<section class="card" aria-labelledby="searchTitle">
+    <h2 id="searchTitle">동네·학교·주소 찾기</h2>
+    <form id="searchForm" class="search-row">
+      <label class="sr-only" for="searchInput">동네 학교 주소</label>
+      <input id="searchInput" type="search" placeholder="예: 명동, 혜화역, 우리 학교 이름" autocomplete="off">
+      <button class="primary" type="submit">찾기</button>
+    </form>
+    <div class="chips" aria-label="예시 장소">
+      <button type="button" data-query="서울 종로구 혜화역">혜화역·대학로</button>
+      <button type="button" data-query="서울 종로구 혜화동">혜화동</button>
+      <button type="button" data-query="서울 중구 명동">명동</button>
+      <button type="button" data-query="서울 마포구 연남동">연남동</button>
+      <button type="button" data-query="서울 중구 을지로">을지로</button>
+      <button type="button" data-query="부산 중구 남포동">남포동</button>
+    </div>
+    <p id="searchStatus" class="status" role="status"></p>
+    <ul id="results" class="results"></ul>
+
+    <div class="map-wrap">
+      <div id="map" class="map" aria-label="지금 모습 지도"></div>
+      <div class="map-pin" aria-hidden="true">📍</div>
+      <div class="map-controls">
+        <button type="button" id="zoomIn" aria-label="지도 크게">＋</button>
+        <button type="button" id="zoomOut" aria-label="지도 작게">－</button>
+      </div>
+    </div>
+    <p class="place-name" id="placeName">먼저 동네를 찾아보세요.</p>
+    <figure class="old-place-photo" id="oldPlacePhoto" hidden>
+      <img id="oldPlaceImg" alt="">
+      <figcaption>
+        <strong id="oldPlaceCaption"></strong>
+        <span class="photo-credit" id="oldPlaceCredit"></span>
+      </figcaption>
+    </figure>
+    <div class="roadview-box" id="placeRoadview" aria-label="지금 모습 실사 풍경">
+      <span class="roadview-fallback">실사 풍경이 들어갈 자리<br><small>카카오 로드뷰 연동 후 지금 거리 모습이 보여요</small></span>
+    </div>
+    <p class="hint roadview-status" id="placeRoadviewStatus" role="status"></p>
+    <p class="attribution">지도 © OpenStreetMap contributors</p>
+  </section>
+
   <section class="card" aria-labelledby="compareTitle">
     <h2 id="compareTitle">옛 사진과 지금 모습 비교</h2>
     <p class="upload-guide">갖고 계신 옛 사진이 인쇄 사진뿐이어도 괜찮아요. 휴대폰으로 사진을 찍어서 위 버튼으로 올리시면, 지금 모습과 나란히 비교해 드려요.</p>
     <div id="compare" class="compare">
       <div class="compare-now" id="compareNow">
         <div class="roadview-fill" id="compareRoadview" aria-label="지금 모습 실사 풍경"></div>
-        <span>지금 모습<br><small>아래에서 동네를 찾으면 지금 모습이 여기에 나와요</small></span>
+        <span>지금 모습<br><small>위에서 동네를 찾으면 지금 모습이 여기에 나와요</small></span>
       </div>
       <div class="compare-old" id="compareOld">
         <span>옛 사진<br><small>위 버튼으로 옛 사진을 올려주세요</small></span>
@@ -77,49 +118,9 @@
     <h2 id="stampTitle">동네 스탬프 <span id="stampCount"></span></h2>
     <p class="hint">장소를 열거나 퀴즈를 맞히면 스탬프가 찍혀요.</p>
     <ul id="stampList" class="stamp-list"></ul>
-    <p id="stampEmpty" class="hint">아직 스탬프가 없어요. 아래에서 동네를 찾아보세요.</p>
+    <p id="stampEmpty" class="hint">아직 스탬프가 없어요. 위에서 동네를 찾아보세요.</p>
   </section>
 
-  <section class="card" aria-labelledby="searchTitle">
-    <h2 id="searchTitle">동네·학교·주소 찾기</h2>
-    <form id="searchForm" class="search-row">
-      <label class="sr-only" for="searchInput">동네 학교 주소</label>
-      <input id="searchInput" type="search" placeholder="예: 명동, 혜화역, 우리 학교 이름" autocomplete="off">
-      <button class="primary" type="submit">찾기</button>
-    </form>
-    <div class="chips" aria-label="예시 장소">
-      <button type="button" data-query="서울 종로구 혜화역">혜화역·대학로</button>
-      <button type="button" data-query="서울 종로구 혜화동">혜화동</button>
-      <button type="button" data-query="서울 중구 명동">명동</button>
-      <button type="button" data-query="서울 마포구 연남동">연남동</button>
-      <button type="button" data-query="서울 중구 을지로">을지로</button>
-      <button type="button" data-query="부산 중구 남포동">남포동</button>
-    </div>
-    <p id="searchStatus" class="status" role="status"></p>
-    <ul id="results" class="results"></ul>
-
-    <div class="map-wrap">
-      <div id="map" class="map" aria-label="지금 모습 지도"></div>
-      <div class="map-pin" aria-hidden="true">📍</div>
-      <div class="map-controls">
-        <button type="button" id="zoomIn" aria-label="지도 크게">＋</button>
-        <button type="button" id="zoomOut" aria-label="지도 작게">－</button>
-      </div>
-    </div>
-    <p class="place-name" id="placeName">먼저 동네를 찾아보세요.</p>
-    <figure class="old-place-photo" id="oldPlacePhoto" hidden>
-      <img id="oldPlaceImg" alt="">
-      <figcaption>
-        <strong id="oldPlaceCaption"></strong>
-        <span class="photo-credit" id="oldPlaceCredit"></span>
-      </figcaption>
-    </figure>
-    <div class="roadview-box" id="placeRoadview" aria-label="지금 모습 실사 풍경">
-      <span class="roadview-fallback">실사 풍경이 들어갈 자리<br><small>카카오 로드뷰 연동 후 지금 거리 모습이 보여요</small></span>
-    </div>
-    <p class="hint roadview-status" id="placeRoadviewStatus" role="status"></p>
-    <p class="attribution">지도 © OpenStreetMap contributors</p>
-  </section>
 
 
   <section class="card" aria-labelledby="walkTitle">
