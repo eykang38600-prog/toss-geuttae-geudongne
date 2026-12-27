@@ -56,19 +56,40 @@ function loadKakaoSdk() {
 
 const ROADVIEW_STATUS = {
   placeRoadview: 'placeRoadviewStatus',
+  compareRoadview: 'compareRoadviewStatus',
   walkRoadview: 'walkRoadviewStatus',
   courseRoadview: 'courseRoadviewStatus'
 };
 function roadviewFallback(container, statusEl, message) {
   container.classList.remove('has-roadview');
   if (container.parentElement) container.parentElement.classList.remove('has-roadview');
-  // 이전 로드뷰 화면이 남아 있으면 숨기고 안내 문구를 다시 보여준다.
-  container.querySelectorAll(':scope > div').forEach((d) => { d.style.display = 'none'; });
+  // 로드뷰 레이어는 CSS(.has-roadview 유무)로 숨긴다. 카카오가 만든 내부 div의
+  // display를 직접 끄면 다음 setPanoId 때 크기 0으로 남아 실사가 안 뜬다.
   if (container.id === 'courseRoadview') $('sceneryLabel').textContent = '실사 풍경이 들어갈 자리';
   if (statusEl) statusEl.textContent = message;
 }
 
-/* containerId 자리에 (lat, lon)에서 가장 가까운 로드뷰 실사 풍경을 띄운다. */
+/* containerId 자리에 (lat, lon)에서 가장 가까운 로드뷰 실사 풍경을 띄운다.
+   - 반경을 100m→300m→500m→1km로 넓혀 가며 찾는다(골목·학교 안쪽 좌표 대응).
+   - 컨테이너가 화면에 보이는 상태(크기>0)에서 Roadview를 만든다.
+     display:none/크기 0에서 만들면 카카오가 0px로 초기화해 실사가 안 뜬다. */
+function findNearestPanoId(position, radii) {
+  return new Promise((resolve) => {
+    const tryNext = (i) => {
+      if (i >= radii.length) { resolve(null); return; }
+      let settled = false;
+      const timer = setTimeout(() => { if (!settled) { settled = true; tryNext(i + 1); } }, 4000);
+      try {
+        roadviewClient.getNearestPanoId(position, radii[i], (panoId) => {
+          if (settled) return;
+          settled = true; clearTimeout(timer);
+          if (panoId) resolve(panoId); else tryNext(i + 1);
+        });
+      } catch (e) { clearTimeout(timer); tryNext(i + 1); }
+    };
+    tryNext(0);
+  });
+}
 function showRoadview(containerId, lat, lon) {
   const container = $(containerId);
   if (!container) return;
@@ -78,17 +99,23 @@ function showRoadview(containerId, lat, lon) {
     roadviewFallback(container, statusEl, '실사 풍경이 들어갈 자리예요. 카카오 로드뷰 연동 후 지금 모습이 보여요.');
     return;
   }
-  if (statusEl) statusEl.textContent = '실사 풍경을 불러오는 중이에요…';
-  loadKakaoSdk().then(() => {
+  if (statusEl) statusEl.textContent = '지금 거리 실사 풍경을 불러오는 중이에요…';
+  loadKakaoSdk().then(async () => {
     if (roadviewTokens[containerId] !== token) return;
     const position = new window.kakao.maps.LatLng(lat, lon);
     if (!roadviewClient) roadviewClient = new window.kakao.maps.RoadviewClient();
-    roadviewClient.getNearestPanoId(position, 100, (panoId) => {
+    const panoId = await findNearestPanoId(position, [100, 300, 500, 1000]);
+    if (roadviewTokens[containerId] !== token) return;
+    if (!panoId) {
+      roadviewFallback(container, statusEl, '이 근처 1km 안에는 로드뷰 실사 풍경이 없어요. 지도로 보여드릴게요.');
+      return;
+    }
+    // 컨테이너를 먼저 보이게 하고 실제 크기가 잡힌 다음 프레임에 만든다.
+    container.style.display = '';
+    container.classList.add('has-roadview');
+    if (container.parentElement) container.parentElement.classList.add('has-roadview');
+    requestAnimationFrame(() => {
       if (roadviewTokens[containerId] !== token) return;
-      if (!panoId) {
-        roadviewFallback(container, statusEl, '이 근처에는 아직 로드뷰 실사 풍경이 없어요. 지도로 보여드릴게요.');
-        return;
-      }
       try {
         if (!roadviewInstances[containerId]) {
           roadviewInstances[containerId] = new window.kakao.maps.Roadview(container);
@@ -96,9 +123,8 @@ function showRoadview(containerId, lat, lon) {
         const rv = roadviewInstances[containerId];
         rv.setPanoId(panoId, position);
         if (rv.relayout) rv.relayout();
-        container.querySelectorAll(':scope > div').forEach((d) => { d.style.display = ''; });
-        container.classList.add('has-roadview');
-        if (container.parentElement) container.parentElement.classList.add('has-roadview');
+        // 레이아웃이 확정된 뒤 한 번 더 크기를 맞춘다(미리보기 iframe 대응).
+        setTimeout(() => { try { if (rv.relayout) rv.relayout(); } catch (e) {} }, 350);
         if (statusEl) statusEl.textContent = '지금 거리 실사 풍경이에요. 손가락으로 돌려 볼 수 있어요.';
         if (containerId === 'courseRoadview') $('sceneryLabel').textContent = '지금 실사 풍경';
       } catch (e) {
@@ -509,7 +535,6 @@ els.memoryForm.addEventListener('submit', (e) => {
   else celebrate('추억은 남겼어요. 점수는 하루 3줄까지 올라요.');
 });
 
-window.addEventListener('resize', renderPlace);
 updateCompare();
 /* 카카오 JS SDK 도메인 등록용: 현재 접속 주소(origin)를 그대로 보여준다. */
 (function(){const el=$('originDiag');if(el)el.textContent='카카오 도메인 등록용 주소: '+(window.location.origin||'(확인 불가)');})();
@@ -602,4 +627,3 @@ $('gpsBtn').addEventListener('click',()=>{
   },{enableHighAccuracy:true,maximumAge:5000,timeout:20000});
 });
 renderCourse();
-window.addEventListener('resize',renderCourse);
