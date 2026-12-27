@@ -125,3 +125,6 @@ footer{text-align:center;color:var(--muted);padding:20px}
 .old-place-photo img{width:100%;height:auto;display:block;border-radius:20px}
 .old-place-photo figcaption{margin-top:8px;display:grid;gap:2px}
 .old-place-photo .photo-credit{margin:0}
+
+/* 옛 사진 업로드 안내 */
+.upload-guide{background:#fff3d6;border:2px dashed #e0a93e;border-radius:16px;padding:14px 16px;margin:14px 0 0;font-size:1.05rem;line-height:1.55;font-weight:700;color:#5a3d12}
