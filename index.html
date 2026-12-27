@@ -21,10 +21,6 @@
       <div><span class="points-label">출석</span><strong id="streakValue">0일 연속</strong></div>
     </div>
     <p class="hint" id="nextGradeHint"></p>
-    <button class="primary big" id="uploadBtn" type="button">옛 사진을 올려주세요</button>
-    <input id="photoInput" type="file" accept="image/*" hidden>
-    <p class="upload-guide">📷 그 시절엔 스마트폰이 없어서 사진 파일이 없으실 거예요. 앨범 속 인쇄 사진을 휴대폰으로 찍어서 올리셔도 됩니다.</p>
-    <p class="hint">올린 사진은 이 기기 화면에서만 보여요. 아직 서버에 저장되지 않아요.</p>
   </header>
 
 <section class="card" aria-labelledby="searchTitle">
@@ -65,6 +61,17 @@
     </div>
     <p class="hint roadview-status" id="placeRoadviewStatus" role="status"></p>
     <p class="attribution">지도·장소 검색: 카카오맵</p>
+  </section>
+
+  <section class="card upload-card" aria-label="옛 사진 올리기">
+    <button class="primary big" id="uploadBtn" type="button">옛 사진을 올려주세요</button>
+    <input id="photoInput" type="file" accept="image/*" hidden>
+    <div class="upload-guide">
+      <strong>사진이 휴대폰에 없어도 괜찮아요</strong>
+      <p>그때는 스마트폰이 없었죠. 앨범이나 액자 속 옛 사진을 <strong>휴대폰 카메라로 찍어서 올리셔도 됩니다.</strong></p>
+      <p>밝은 곳에서 사진 전체가 나오게 찍어 주세요. 빛이 반사되면 휴대폰을 살짝 기울여 보세요.</p>
+    </div>
+    <p class="hint">올린 사진은 이 기기 화면에서만 보여요. 아직 서버에 저장되지 않아요.</p>
   </section>
 
   <section class="card" aria-labelledby="compareTitle">

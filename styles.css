@@ -135,3 +135,6 @@ footer{text-align:center;color:var(--muted);padding:20px}
 .compare-now .roadview-fill{z-index:1}
 .compare-now.has-roadview .compare-map{visibility:hidden}
 .map .map-fallback,.walk-map .map-fallback{background:#dcead8}
+.upload-card .big{margin-top:0}
+.upload-guide p{margin:8px 0 0;font-weight:600}
+.upload-guide>strong{font-size:1.15rem}
