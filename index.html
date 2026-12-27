@@ -26,6 +26,30 @@
     <p class="hint">올린 사진은 이 기기 화면에서만 보여요. 아직 서버에 저장되지 않아요.</p>
   </header>
 
+  <section class="card" aria-labelledby="compareTitle">
+    <h2 id="compareTitle">옛 사진과 지금 모습 비교</h2>
+    <div id="compare" class="compare">
+      <div class="compare-now" id="compareNow">
+        <div class="roadview-fill" id="compareRoadview" aria-label="지금 모습 실사 풍경"></div>
+        <span>지금 모습<br><small>아래에서 동네를 찾으면 지금 모습이 여기에 나와요</small></span>
+      </div>
+      <div class="compare-old" id="compareOld">
+        <span>옛 사진<br><small>위 버튼으로 옛 사진을 올려주세요</small></span>
+      </div>
+      <div class="compare-line" id="compareLine" aria-hidden="true"></div>
+      <button type="button" class="diff-spot" data-diff="sign" style="left:18%;top:30%" aria-label="달라진 곳 1 찾기">?</button>
+      <button type="button" class="diff-spot" data-diff="building" style="left:62%;top:22%" aria-label="달라진 곳 2 찾기">?</button>
+      <button type="button" class="diff-spot" data-diff="road" style="left:45%;top:72%" aria-label="달라진 곳 3 찾기">?</button>
+      <span class="badge old-badge">그때</span>
+      <span class="badge now-badge">지금</span>
+    </div>
+    <label class="slider-label" for="compareSlider">손잡이를 좌우로 움직여 보세요</label>
+    <input id="compareSlider" type="range" min="0" max="100" value="50">
+    <p class="photo-credit" id="compareOldCredit"></p>
+    <p class="diff-status" id="diffStatus" role="status">달라진 곳 3개를 눌러 찾아보세요. 하나 찾을 때마다 5점!</p>
+    <p class="slogan small-slogan">이렇게 변했지만, 추억은 남아있어요.</p>
+  </section>
+
 
   <section class="card quiz-card" aria-labelledby="quizTitle">
     <h2 id="quizTitle">오늘의 그 장소</h2>
@@ -94,29 +118,6 @@
     <p class="attribution">지도 © OpenStreetMap contributors</p>
   </section>
 
-  <section class="card" aria-labelledby="compareTitle">
-    <h2 id="compareTitle">옛 사진과 지금 모습 비교</h2>
-    <div id="compare" class="compare">
-      <div class="compare-now" id="compareNow">
-        <div class="roadview-fill" id="compareRoadview" aria-label="지금 모습 실사 풍경"></div>
-        <span>지금 모습<br><small>동네를 찾으면 지도가 여기에 나와요</small></span>
-      </div>
-      <div class="compare-old" id="compareOld">
-        <span>옛 사진<br><small>위 버튼으로 사진을 올려주세요</small></span>
-      </div>
-      <div class="compare-line" id="compareLine" aria-hidden="true"></div>
-      <button type="button" class="diff-spot" data-diff="sign" style="left:18%;top:30%" aria-label="달라진 곳 1 찾기">?</button>
-      <button type="button" class="diff-spot" data-diff="building" style="left:62%;top:22%" aria-label="달라진 곳 2 찾기">?</button>
-      <button type="button" class="diff-spot" data-diff="road" style="left:45%;top:72%" aria-label="달라진 곳 3 찾기">?</button>
-      <span class="badge old-badge">그때</span>
-      <span class="badge now-badge">지금</span>
-    </div>
-    <label class="slider-label" for="compareSlider">손잡이를 좌우로 움직여 보세요</label>
-    <input id="compareSlider" type="range" min="0" max="100" value="50">
-    <p class="photo-credit" id="compareOldCredit"></p>
-    <p class="diff-status" id="diffStatus" role="status">달라진 곳 3개를 눌러 찾아보세요. 하나 찾을 때마다 5점!</p>
-    <p class="slogan small-slogan">이렇게 변했지만, 추억은 남아있어요.</p>
-  </section>
 
   <section class="card" aria-labelledby="walkTitle">
     <h2 id="walkTitle">골목 걷기</h2>
