@@ -1,0 +1,184 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>그때, 그동네</title>
+<link rel="stylesheet" href="./styles.css">
+</head>
+<body>
+<main class="app" id="app">
+  <header class="hero">
+    <div class="hero-top">
+      <p class="eyebrow">5060 추억 지도</p>
+      <button class="font-btn" id="fontBtn" type="button" aria-pressed="false">글씨 크게</button>
+    </div>
+    <h1>그때, 그동네</h1>
+    <p class="slogan">이렇게 변했지만, 추억은 남아있어요.</p>
+    <div class="points-bar" aria-label="추억 포인트와 등급">
+      <div><span class="points-label">추억 포인트</span><strong id="pointsValue">0점</strong></div>
+      <div><span class="points-label">내 등급</span><strong id="gradeValue">동네 새내기</strong></div>
+      <div><span class="points-label">출석</span><strong id="streakValue">0일 연속</strong></div>
+    </div>
+    <p class="hint" id="nextGradeHint"></p>
+    <button class="primary big" id="uploadBtn" type="button">옛 사진을 올려주세요</button>
+    <input id="photoInput" type="file" accept="image/*" hidden>
+    <p class="hint">올린 사진은 이 기기 화면에서만 보여요. 아직 서버에 저장되지 않아요.</p>
+  </header>
+
+
+  <section class="card quiz-card" aria-labelledby="quizTitle">
+    <h2 id="quizTitle">오늘의 그 장소</h2>
+    <p class="hint">옛 모습을 보고 장소를 맞혀 보세요. 맞히면 10점, 연도까지 맞히면 10점 더!</p>
+    <div class="quiz-photo" id="quizPhoto">
+      <span class="quiz-photo-label">실제 옛 사진이 들어갈 자리</span>
+      <span class="quiz-photo-mark" aria-hidden="true">?</span>
+      <span class="quiz-hint" id="quizHint"></span>
+    </div>
+    <p class="quiz-question">여기는 어디일까요?</p>
+    <div class="quiz-options" id="placeOptions"></div>
+    <div id="yearQuiz" hidden>
+      <p class="quiz-question">이 모습은 몇 년대일까요?</p>
+      <div class="quiz-options" id="yearOptions"></div>
+    </div>
+    <p id="quizStatus" class="status" role="status"></p>
+  </section>
+
+  <section class="card" aria-labelledby="stampTitle">
+    <h2 id="stampTitle">동네 스탬프 <span id="stampCount"></span></h2>
+    <p class="hint">장소를 열거나 퀴즈를 맞히면 스탬프가 찍혀요.</p>
+    <ul id="stampList" class="stamp-list"></ul>
+    <p id="stampEmpty" class="hint">아직 스탬프가 없어요. 아래에서 동네를 찾아보세요.</p>
+  </section>
+
+  <section class="card" aria-labelledby="searchTitle">
+    <h2 id="searchTitle">동네·학교·주소 찾기</h2>
+    <form id="searchForm" class="search-row">
+      <label class="sr-only" for="searchInput">동네 학교 주소</label>
+      <input id="searchInput" type="search" placeholder="예: 서울 종로구 혜화동" autocomplete="off">
+      <button class="primary" type="submit">찾기</button>
+    </form>
+    <div class="chips" aria-label="예시 장소">
+      <button type="button" data-query="서울 종로구 혜화동">혜화동</button>
+      <button type="button" data-query="서울 마포구 연남동">연남동</button>
+      <button type="button" data-query="서울 중구 을지로">을지로</button>
+      <button type="button" data-query="부산 중구 남포동">남포동</button>
+    </div>
+    <p id="searchStatus" class="status" role="status"></p>
+    <ul id="results" class="results"></ul>
+
+    <div class="map-wrap">
+      <div id="map" class="map" aria-label="지금 모습 지도"></div>
+      <div class="map-pin" aria-hidden="true">📍</div>
+      <div class="map-controls">
+        <button type="button" id="zoomIn" aria-label="지도 크게">＋</button>
+        <button type="button" id="zoomOut" aria-label="지도 작게">－</button>
+      </div>
+    </div>
+    <p class="place-name" id="placeName">먼저 동네를 찾아보세요.</p>
+    <div class="roadview-box" id="placeRoadview" aria-label="지금 모습 실사 풍경">
+      <span class="roadview-fallback">실사 풍경이 들어갈 자리<br><small>카카오 로드뷰 연동 후 지금 거리 모습이 보여요</small></span>
+    </div>
+    <p class="hint roadview-status" id="placeRoadviewStatus" role="status"></p>
+    <p class="attribution">지도 © OpenStreetMap contributors</p>
+  </section>
+
+  <section class="card" aria-labelledby="compareTitle">
+    <h2 id="compareTitle">옛 사진과 지금 모습 비교</h2>
+    <div id="compare" class="compare">
+      <div class="compare-now" id="compareNow">
+        <div class="roadview-fill" id="compareRoadview" aria-label="지금 모습 실사 풍경"></div>
+        <span>지금 모습<br><small>동네를 찾으면 지도가 여기에 나와요</small></span>
+      </div>
+      <div class="compare-old" id="compareOld">
+        <span>옛 사진<br><small>위 버튼으로 사진을 올려주세요</small></span>
+      </div>
+      <div class="compare-line" id="compareLine" aria-hidden="true"></div>
+      <button type="button" class="diff-spot" data-diff="sign" style="left:18%;top:30%" aria-label="달라진 곳 1 찾기">?</button>
+      <button type="button" class="diff-spot" data-diff="building" style="left:62%;top:22%" aria-label="달라진 곳 2 찾기">?</button>
+      <button type="button" class="diff-spot" data-diff="road" style="left:45%;top:72%" aria-label="달라진 곳 3 찾기">?</button>
+      <span class="badge old-badge">그때</span>
+      <span class="badge now-badge">지금</span>
+    </div>
+    <label class="slider-label" for="compareSlider">손잡이를 좌우로 움직여 보세요</label>
+    <input id="compareSlider" type="range" min="0" max="100" value="50">
+    <p class="diff-status" id="diffStatus" role="status">달라진 곳 3개를 눌러 찾아보세요. 하나 찾을 때마다 5점!</p>
+    <p class="slogan small-slogan">이렇게 변했지만, 추억은 남아있어요.</p>
+  </section>
+
+  <section class="card" aria-labelledby="walkTitle">
+    <h2 id="walkTitle">골목 걷기</h2>
+    <p class="hint">한 걸음씩 눌러 골목을 걸어가 보세요. 로드뷰가 켜지면 지금 골목 실사 풍경이 보여요.</p>
+    <p class="hint roadview-status" id="walkRoadviewStatus" role="status"></p>
+    <div class="era-row" role="group" aria-label="시대 고르기">
+      <button type="button" data-era="now" class="active">지금</button>
+      <button type="button" data-era="1990">1990년대</button>
+      <button type="button" data-era="1980">1980년대</button>
+      <button type="button" data-era="1970">1970년대</button>
+    </div>
+    <div id="walkScene" class="walk-scene">
+      <div id="walkMap" class="walk-map"></div>
+      <div id="walkRoadview" class="roadview-fill walk-roadview" aria-label="골목 실사 풍경"></div>
+      <div class="walk-overlay">
+        <p id="walkStepLabel">골목 입구</p>
+        <p id="walkMemory">여기서부터 학교까지 걸어갔지요.</p>
+      </div>
+    </div>
+    <div class="walk-controls">
+      <button type="button" id="prevStep">← 뒤로</button>
+      <button type="button" id="nextStep" class="primary">한 걸음 앞으로 →</button>
+    </div>
+    <p id="stepCount" class="status">1 / 6 걸음</p>
+  </section>
+
+
+  <section class="card" aria-labelledby="courseTitle">
+    <h2 id="courseTitle">아침산책 — 그때 그 길 따라 걷기</h2>
+    <p class="hint">하루 한 구간씩 걸어요. 구간을 마치면 도장이 찍히고 추억 포인트 30점!</p>
+    <div id="courseList" class="course-list"></div>
+    <div class="course-map-wrap">
+      <div id="courseMap" class="map" aria-label="산책 코스 지도"></div>
+      <div class="course-character" aria-hidden="true">🚶</div>
+    </div>
+    <p class="attribution">지도 © OpenStreetMap contributors · 지점 위치는 대략 표시예요</p>
+    <div class="scenery" id="sceneryBox">
+      <div class="roadview-box course-roadview" id="courseRoadview" aria-label="산책 지점 실사 풍경">
+        <span class="roadview-fallback">실사 풍경이 들어갈 자리<br><small>카카오 로드뷰 연동 후 지금 풍경이 보여요</small></span>
+      </div>
+      <span class="scenery-label" id="sceneryLabel">실사 풍경이 들어갈 자리</span>
+      <p id="sceneryName" class="scenery-name"></p>
+      <p id="sceneryDesc"></p>
+      <p class="roadview-status" id="courseRoadviewStatus" role="status"></p>
+    </div>
+    <div id="courseQuiz" class="course-quiz" hidden>
+      <p>이 길, 옛날에는 어땠을까요?</p>
+      <button type="button" id="courseQuizBtn">옛 사진 퀴즈 풀러 가기</button>
+    </div>
+    <p id="courseProgress" class="status" role="status"></p>
+    <button type="button" id="courseNext" class="primary big">한 걸음 앞으로 →</button>
+    <button type="button" id="gpsBtn" class="big gps-btn">실제로 걸으면서 하기 (위치 켜기)</button>
+    <p id="gpsStatus" class="hint">집에서는 위 버튼으로 한 걸음씩 가면 돼요. 실제로 걸을 때는 위치를 켜면 걸은 만큼 캐릭터가 움직여요.</p>
+    <ul id="courseStamps" class="stamp-list"></ul>
+  </section>
+
+  <section class="card" aria-labelledby="memoryTitle">
+    <h2 id="memoryTitle">추억 한 줄 남기기</h2>
+    <form id="memoryForm">
+      <label class="sr-only" for="memoryInput">추억 한 줄</label>
+      <input id="memoryInput" type="text" maxlength="80" placeholder="예: 여기 문방구에서 연필 샀어요">
+      <button class="primary big" type="submit">남기기</button>
+    </form>
+    <ul id="memoryList" class="memory-list"></ul>
+    <p class="hint">지금은 이 기기에만 저장돼요.</p>
+  </section>
+
+  <footer>
+    <p>그때, 그동네</p>
+    <p>이렇게 변했지만, 추억은 남아있어요.</p>
+  </footer>
+</main>
+<div id="celebrate" class="celebrate" role="status" aria-live="polite" hidden></div>
+<script src="./config.js"></script>
+<script src="./app.js"></script>
+</body>
+</html>
