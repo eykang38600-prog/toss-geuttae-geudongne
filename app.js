@@ -3,7 +3,7 @@
 const state = {
   lat: 37.5826, // 혜화동 부근 기본값
   lon: 127.0019,
-  zoom: 16,
+  level: 3, // 카카오맵 확대 레벨(작을수록 확대)
   placeName: '서울 종로구 혜화동 부근',
   step: 0,
   era: 'now'
@@ -28,18 +28,19 @@ const els = {
    오류로 죽지 않고 '실사 풍경이 들어갈 자리' 안내를 그대로 둔다. */
 const KAKAO_JS_KEY = (window.GEUTTAE_CONFIG && window.GEUTTAE_CONFIG.KAKAO_JS_KEY) || '';
 let kakaoSdkPromise = null;
-const roadviewInstances = {};   // containerId -> kakao.maps.Roadview
+const roadviewInstances = {};
+const kakaoMapInstances = {};  // containerId -> {map, marker}   // containerId -> kakao.maps.Roadview
 const roadviewTokens = {};      // containerId -> 최신 요청 번호(늦게 온 응답 무시)
 let roadviewClient = null;
 
 function loadKakaoSdk() {
   if (!KAKAO_JS_KEY) return Promise.reject(new Error('no-key'));
-  if (window.kakao && window.kakao.maps && window.kakao.maps.Roadview) return Promise.resolve();
+  if (window.kakao && window.kakao.maps && window.kakao.maps.Roadview && window.kakao.maps.services) return Promise.resolve();
   if (kakaoSdkPromise) return kakaoSdkPromise;
   kakaoSdkPromise = new Promise((resolve, reject) => {
     const timer = setTimeout(() => reject(new Error('sdk-timeout')), 8000);
     const script = document.createElement('script');
-    script.src = 'https://dapi.kakao.com/v2/maps/sdk.js?autoload=false&appkey=' + encodeURIComponent(KAKAO_JS_KEY);
+    script.src = 'https://dapi.kakao.com/v2/maps/sdk.js?autoload=false&libraries=services&appkey=' + encodeURIComponent(KAKAO_JS_KEY);
     script.onload = () => {
       try {
         window.kakao.maps.load(() => { clearTimeout(timer); resolve(); });
@@ -111,6 +112,7 @@ function showRoadview(containerId, lat, lon) {
 }
 window.addEventListener('resize', () => {
   Object.values(roadviewInstances).forEach((rv) => { try { if (rv.relayout) rv.relayout(); } catch (e) {} });
+  Object.values(kakaoMapInstances).forEach((e) => { try { if (e.map.relayout) e.map.relayout(); } catch (err) {} });
 });
 
 /* ===== 추억 포인트 게임 ===== */
@@ -264,45 +266,33 @@ function empathy(){
   game.empathy.count++;saveGame();addPoints(1,'💛 공감 +1점');
 }
 
-function tileXY(lat, lon, zoom) {
-  const n = 2 ** zoom;
-  const x = ((lon + 180) / 360) * n;
-  const latRad = lat * Math.PI / 180;
-  const y = (1 - Math.log(Math.tan(latRad) + 1 / Math.cos(latRad)) / Math.PI) / 2 * n;
-  return { x, y };
-}
-
-function renderTiles(container, lat, lon, zoom) {
-  const width = container.clientWidth || 360;
-  const height = container.clientHeight || 340;
-  const center = tileXY(lat, lon, zoom);
-  const tilesX = Math.ceil(width / 256) + 2;
-  const tilesY = Math.ceil(height / 256) + 2;
-  const startX = Math.floor(center.x - tilesX / 2);
-  const startY = Math.floor(center.y - tilesY / 2);
-  const offsetX = width / 2 - (center.x - startX) * 256;
-  const offsetY = height / 2 - (center.y - startY) * 256;
-  const max = 2 ** zoom;
-  container.innerHTML = '';
-  for (let ty = 0; ty < tilesY; ty++) {
-    for (let tx = 0; tx < tilesX; tx++) {
-      const tileX = ((startX + tx) % max + max) % max;
-      const tileY = startY + ty;
-      if (tileY < 0 || tileY >= max) continue;
-      const img = document.createElement('img');
-      img.alt = '';
-      img.loading = 'lazy';
-      img.src = `https://tile.openstreetmap.org/${zoom}/${tileX}/${tileY}.png`;
-      img.style.left = `${offsetX + tx * 256}px`;
-      img.style.top = `${offsetY + ty * 256}px`;
-      container.appendChild(img);
+/* ===== 카카오맵 지도 =====
+   OpenStreetMap 타일은 정책 차단(403)이 있어 카카오맵 SDK로 교체했다.
+   SDK 로드 실패 시에도 403 타일 대신 안내 문구를 보여준다. */
+function renderKakaoMap(container, lat, lon, level) {
+  if (!container) return;
+  const showFallback = () => {
+    if (!kakaoMapInstances[container.id]) {
+      container.innerHTML = '<p class="map-fallback">지도를 불러오지 못했어요.<br>카카오맵 도메인 등록을 확인해 주세요.</p>';
     }
-  }
-}
-
-function centerTileUrl(lat, lon, zoom) {
-  const t = tileXY(lat, lon, zoom);
-  return `https://tile.openstreetmap.org/${zoom}/${Math.floor(t.x)}/${Math.floor(t.y)}.png`;
+  };
+  loadKakaoSdk().then(() => {
+    const center = new window.kakao.maps.LatLng(lat, lon);
+    let entry = kakaoMapInstances[container.id];
+    if (!entry) {
+      container.innerHTML = '';
+      const map = new window.kakao.maps.Map(container, { center, level });
+      const marker = new window.kakao.maps.Marker({ position: center });
+      marker.setMap(map);
+      entry = kakaoMapInstances[container.id] = { map, marker };
+    } else {
+      entry.map.setLevel(level);
+      entry.map.setCenter(center);
+      entry.marker.setPosition(center);
+    }
+    if (entry.map.relayout) entry.map.relayout();
+    entry.map.setCenter(center);
+  }).catch(showFallback);
 }
 
 const walkSteps = [
@@ -321,7 +311,7 @@ function renderWalk() {
   els.stepCount.textContent = `${state.step + 1} / ${walkSteps.length} 걸음`;
   els.walkScene.dataset.era = state.era;
   // 한 걸음마다 동쪽으로 약 60m 이동한 지도 중심을 보여준다.
-  renderTiles(els.walkMap, state.lat, state.lon + state.step * 0.0007, Math.max(state.zoom, 17));
+  renderKakaoMap(els.walkMap, state.lat, state.lon + state.step * 0.0007, 2);
   // 지금 골목 실사 풍경(로드뷰). 옛 시대 색감은 지도 위에 입히므로 로드뷰는 '지금'에서만 띄운다.
   if (state.era === 'now') {
     $('walkRoadview').style.display = '';
@@ -357,12 +347,41 @@ function renderPlace() {
       $('compareOldCredit').textContent='';
     }
   }
-  renderTiles(els.map, state.lat, state.lon, state.zoom);
-  els.compareNow.style.backgroundImage = `url("${centerTileUrl(state.lat, state.lon, state.zoom)}")`;
+  renderKakaoMap(els.map, state.lat, state.lon, state.level);
+  renderKakaoMap($('compareMap'), state.lat, state.lon, state.level);
   els.compareNow.classList.add('has-map');
   showRoadview('placeRoadview', state.lat, state.lon);
   showRoadview('compareRoadview', state.lat, state.lon);
   renderWalk();
+}
+
+/* 장소 검색: 카카오 장소검색(키워드) + 주소검색. Nominatim(OSM) 대체. */
+function kakaoSearch(q) {
+  return loadKakaoSdk().then(() => new Promise((resolve, reject) => {
+    const places = new window.kakao.maps.services.Places();
+    const geocoder = new window.kakao.maps.services.Geocoder();
+    const found = [];
+    let pending = 2;
+    const done = () => { if (--pending === 0) resolve(found); };
+    places.keywordSearch(q, (data, status) => {
+      if (status === window.kakao.maps.services.Status.OK) {
+        data.slice(0, 5).forEach((d) => found.push({
+          name: d.place_name + (d.road_address_name || d.address_name ? ' · ' + (d.road_address_name || d.address_name) : ''),
+          lat: Number(d.y), lon: Number(d.x)
+        }));
+      }
+      done();
+    }, { size: 5 });
+    geocoder.addressSearch(q, (data, status) => {
+      if (status === window.kakao.maps.services.Status.OK) {
+        data.slice(0, 3).forEach((d) => found.push({
+          name: d.address_name, lat: Number(d.y), lon: Number(d.x)
+        }));
+      }
+      done();
+    });
+    setTimeout(() => reject(new Error('search-timeout')), 10000);
+  }));
 }
 
 async function searchPlace(query) {
@@ -371,10 +390,13 @@ async function searchPlace(query) {
   els.searchStatus.textContent = '찾는 중이에요…';
   els.results.innerHTML = '';
   try {
-    const url = 'https://nominatim.openstreetmap.org/search?format=jsonv2&limit=5&accept-language=ko&countrycodes=kr&q=' + encodeURIComponent(q);
-    const res = await fetch(url, { headers: { 'Accept': 'application/json' } });
-    if (!res.ok) throw new Error('search failed');
-    const data = await res.json();
+    const raw = await kakaoSearch(q);
+    const seen = new Set();
+    const data = raw.filter((d) => {
+      const key = d.lat.toFixed(5) + ',' + d.lon.toFixed(5);
+      if (seen.has(key)) return false;
+      seen.add(key); return true;
+    }).slice(0, 6);
     if (!data.length) {
       els.searchStatus.textContent = '찾지 못했어요. 동네 이름이나 주소를 조금 바꿔 보세요.';
       return;
@@ -384,21 +406,21 @@ async function searchPlace(query) {
       const li = document.createElement('li');
       const btn = document.createElement('button');
       btn.type = 'button';
-      btn.textContent = item.display_name;
+      btn.textContent = item.name;
       btn.addEventListener('click', () => {
-        state.lat = Number(item.lat);
-        state.lon = Number(item.lon);
-        state.placeName = item.display_name;
+        state.lat = item.lat;
+        state.lon = item.lon;
+        state.placeName = item.name;
         state.step = 0;
         els.searchStatus.textContent = '지도를 보여드리고 있어요.';
-        if(addStamp(item.display_name)) celebrate('📍 동네 스탬프가 찍혔어요!');
+        if(addStamp(item.name)) celebrate('📍 동네 스탬프가 찍혔어요!');
         renderPlace();
       });
       li.appendChild(btn);
       els.results.appendChild(li);
     });
   } catch (e) {
-    els.searchStatus.textContent = '인터넷 연결을 확인하고 다시 눌러 주세요.';
+    els.searchStatus.textContent = '장소 검색을 불러오지 못했어요. 카카오맵 도메인 등록을 확인하고 다시 눌러 주세요.';
   }
 }
 
@@ -406,8 +428,8 @@ els.searchForm.addEventListener('submit', (e) => { e.preventDefault(); searchPla
 document.querySelectorAll('[data-query]').forEach((btn) => {
   btn.addEventListener('click', () => { els.searchInput.value = btn.dataset.query; searchPlace(btn.dataset.query); });
 });
-$('zoomIn').addEventListener('click', () => { state.zoom = Math.min(19, state.zoom + 1); renderPlace(); });
-$('zoomOut').addEventListener('click', () => { state.zoom = Math.max(12, state.zoom - 1); renderPlace(); });
+$('zoomIn').addEventListener('click', () => { state.level = Math.max(1, state.level - 1); renderPlace(); });
+$('zoomOut').addEventListener('click', () => { state.level = Math.min(14, state.level + 1); renderPlace(); });
 
 els.uploadBtn.addEventListener('click', () => els.photoInput.click());
 els.photoInput.addEventListener('change', () => {
@@ -533,7 +555,7 @@ function renderCourse(){
     list.appendChild(b);
   });
   const course=currentCourse(),idx=courseStep(),pt=course.points[idx];
-  renderTiles($('courseMap'),pt.lat,pt.lon,14);
+  renderKakaoMap($('courseMap'),pt.lat,pt.lon,6);
   $('sceneryName').textContent=pt.name;
   $('sceneryDesc').textContent=pt.desc;
   showRoadview('courseRoadview',pt.lat,pt.lon);

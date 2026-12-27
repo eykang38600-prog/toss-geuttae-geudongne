@@ -47,7 +47,6 @@
 
     <div class="map-wrap">
       <div id="map" class="map" aria-label="지금 모습 지도"></div>
-      <div class="map-pin" aria-hidden="true">📍</div>
       <div class="map-controls">
         <button type="button" id="zoomIn" aria-label="지도 크게">＋</button>
         <button type="button" id="zoomOut" aria-label="지도 작게">－</button>
@@ -65,7 +64,7 @@
       <span class="roadview-fallback">실사 풍경이 들어갈 자리<br><small>카카오 로드뷰 연동 후 지금 거리 모습이 보여요</small></span>
     </div>
     <p class="hint roadview-status" id="placeRoadviewStatus" role="status"></p>
-    <p class="attribution">지도 © OpenStreetMap contributors</p>
+    <p class="attribution">지도·장소 검색: 카카오맵</p>
   </section>
 
   <section class="card" aria-labelledby="compareTitle">
@@ -73,6 +72,7 @@
     <p class="upload-guide">갖고 계신 옛 사진이 인쇄 사진뿐이어도 괜찮아요. 휴대폰으로 사진을 찍어서 위 버튼으로 올리시면, 지금 모습과 나란히 비교해 드려요.</p>
     <div id="compare" class="compare">
       <div class="compare-now" id="compareNow">
+        <div class="compare-map" id="compareMap" aria-label="지금 모습 지도"></div>
         <div class="roadview-fill" id="compareRoadview" aria-label="지금 모습 실사 풍경"></div>
         <span>지금 모습<br><small>위에서 동네를 찾으면 지금 모습이 여기에 나와요</small></span>
       </div>
@@ -157,7 +157,7 @@
       <div id="courseMap" class="map" aria-label="산책 코스 지도"></div>
       <div class="course-character" aria-hidden="true">🚶</div>
     </div>
-    <p class="attribution">지도 © OpenStreetMap contributors · 지점 위치는 대략 표시예요</p>
+    <p class="attribution">지도: 카카오맵 · 지점 위치는 대략 표시예요</p>
     <div class="scenery" id="sceneryBox">
       <div class="roadview-box course-roadview" id="courseRoadview" aria-label="산책 지점 실사 풍경">
         <span class="roadview-fallback">실사 풍경이 들어갈 자리<br><small>카카오 로드뷰 연동 후 지금 풍경이 보여요</small></span>

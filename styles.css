@@ -128,3 +128,10 @@ footer{text-align:center;color:var(--muted);padding:20px}
 
 /* 옛 사진 업로드 안내 */
 .upload-guide{background:#fff3d6;border:2px dashed #e0a93e;border-radius:16px;padding:14px 16px;margin:14px 0 0;font-size:1.05rem;line-height:1.55;font-weight:700;color:#5a3d12}
+
+/* 카카오맵 */
+.map-fallback{display:grid;place-items:center;height:100%;margin:0;padding:20px;text-align:center;font-weight:800;color:var(--muted)}
+.compare-map{position:absolute;inset:0}
+.compare-now .roadview-fill{z-index:1}
+.compare-now.has-roadview .compare-map{visibility:hidden}
+.map .map-fallback,.walk-map .map-fallback{background:#dcead8}
