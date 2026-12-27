@@ -164,31 +164,29 @@ function addStamp(name){
 const PHOTO_CREDIT='출처: 서울기록원 서울사진아카이브';
 const OLD_PHOTOS={
  daehakro:{src:(window.GEUTTAE_PHOTOS&&window.GEUTTAE_PHOTOS.daehakro)||'./photos/daehakro-1985.jpg',caption:'1985년 동숭동 대학로 모습',credit:PHOTO_CREDIT+' · 동숭동 대학로 모습(1985-05-02)'},
- geumho:{src:(window.GEUTTAE_PHOTOS&&window.GEUTTAE_PHOTOS.geumho)||'./photos/school-geumho-1960.jpg',caption:'1960년 금호국민학교 졸업식',credit:PHOTO_CREDIT+' · 1960년 금호국민학교 졸업식(1960-03-05)'},
- jeongok:{src:(window.GEUTTAE_PHOTOS&&window.GEUTTAE_PHOTOS.jeongok)||'./photos/school-jeongok-1962.jpg',caption:'신축 전곡국민학교 전경',credit:PHOTO_CREDIT+' · 신축 전곡국민학교 전경(1962-05-12)'},
- bogwang:{src:(window.GEUTTAE_PHOTOS&&window.GEUTTAE_PHOTOS.bogwang)||'./photos/school-bogwang-1962.jpg',caption:'보광국민학교 개교식',credit:PHOTO_CREDIT+' · 보광국민학교 개교식(1962-06-22)'}
+ myeongdong:{src:(window.GEUTTAE_PHOTOS&&window.GEUTTAE_PHOTOS.myeongdong)||'./photos/myeongdong-1989.jpg',caption:'1989년 명동 거리',credit:PHOTO_CREDIT+' · 1989년 명동 거리 일원 전경(1989-07-20)'},
+ seoulland:{src:(window.GEUTTAE_PHOTOS&&window.GEUTTAE_PHOTOS.seoulland)||'./photos/seoulland-1988.jpg',caption:'1988년 서울랜드 개장',credit:PHOTO_CREDIT+' · 과천 서울랜드 준공식(1988-05-10)'}
 };
 /* 장소 이름으로 옛 사진을 찾는다. 아직 사진이 없는 장소는 null. */
 function oldPhotoForPlace(name){
   const n=String(name||'');
   if(/혜화|대학로|동숭동|마로니에/.test(n))return OLD_PHOTOS.daehakro;
-  if(/금호/.test(n))return OLD_PHOTOS.geumho;
-  if(/전곡/.test(n))return OLD_PHOTOS.jeongok;
-  if(/보광/.test(n))return OLD_PHOTOS.bogwang;
+  if(/명동/.test(n))return OLD_PHOTOS.myeongdong;
+  if(/서울랜드|과천/.test(n))return OLD_PHOTOS.seoulland;
   return null;
 }
 /* 오늘의 그 장소 퀴즈 */
 const QUIZZES=[
- {place:'대학로',hint:'연극 보러 가던 거리, 혜화역 앞 큰길이에요.',era:'1980',year:'1980년대',places:['대학로','신촌역 앞','왕십리역 앞'],years:['1970년대','1980년대','1990년대'],photo:'daehakro'},
- {place:'금호국민학교',hint:'운동장에 전교생이 모여 졸업식을 하던 그때 그 국민학교예요.',era:'1960',year:'1960년대',places:['금호국민학교','보광국민학교','전곡국민학교'],years:['1950년대','1960년대','1970년대'],photo:'geumho'},
- {place:'전곡국민학교',hint:'새로 지은 교사 앞에 흙 운동장이 넓게 펼쳐져 있어요.',era:'1960',year:'1960년대',places:['보광국민학교','전곡국민학교','금호국민학교'],years:['1950년대','1960년대','1970년대'],photo:'jeongok'},
- {place:'보광국민학교',hint:'이태원에 새 학교가 문을 열던 날, 아이들이 운동장에 모였어요.',era:'1960',year:'1960년대',places:['전곡국민학교','금호국민학교','보광국민학교'],years:['1950년대','1960년대','1970년대'],photo:'bogwang'},
- {place:'남대문시장',hint:'명절이면 장 보러 온 사람들로 발 디딜 틈이 없었어요.',era:'1970',year:'1970년대',places:['남대문시장','동대문시장','광장시장'],years:['1970년대','1980년대','1990년대']},
- {place:'경복궁',hint:'수학여행 사진마다 빠지지 않던 궁궐 앞이에요.',era:'1990',year:'1990년대',places:['덕수궁','경복궁','창덕궁'],years:['1970년대','1980년대','1990년대']},
- {place:'부산 남포동',hint:'영화제 거리, 씨앗호떡 줄이 길게 늘어서던 곳이에요.',era:'1990',year:'1990년대',places:['부산 남포동','대구 동성로','인천 차이나타운'],years:['1980년대','1990년대','2000년대']},
- {place:'을지로',hint:'인쇄소 골목, 종이 냄새와 기계 소리가 가득했어요.',era:'1980',year:'1980년대',places:['종로','을지로','명동'],years:['1970년대','1980년대','1990년대']},
- {place:'연남동',hint:'철길 옆 골목, 지금은 카페 거리로 유명해요.',era:'1990',year:'1990년대',places:['연남동','성수동','망원동'],years:['1980년대','1990년대','2000년대']},
- {place:'청계천',hint:'복개도로 아래 숨어 있던 물길이 다시 드러난 곳이에요.',era:'1970',year:'1970년대',places:['한강','청계천','중랑천'],years:['1970년대','1980년대','1990년대']}
+ {place:'대학로',hint:'연극 보고 마로니에 공원에서 약속 잡던 거리예요.',era:'1980',year:'1980년대',places:['대학로','신촌역 앞','왕십리역 앞'],years:['1970년대','1980년대','1990년대'],photo:'daehakro'},
+ {place:'명동',hint:'주말이면 쇼핑하러, 음악다방 가러 몰려가던 번화가예요.',era:'1980',year:'1980년대',places:['명동','종로','신촌'],years:['1970년대','1980년대','1990년대'],photo:'myeongdong'},
+ {place:'서울랜드',hint:'소풍날 버스 타고 가던 놀이공원, 마스코트가 반겨 줬어요.',era:'1980',year:'1980년대',places:['서울랜드','롯데월드','에버랜드'],years:['1970년대','1980년대','1990년대'],photo:'seoulland'},
+ {place:'남대문시장',hint:'명절 장보기, 수입상가 구경하러 가던 시장이에요.',era:'1980',year:'1980년대',places:['남대문시장','동대문시장','광장시장'],years:['1970년대','1980년대','1990년대']},
+ {place:'경복궁',hint:'수학여행 단체사진, 다들 여기서 한 장씩 찍었죠.',era:'1990',year:'1990년대',places:['덕수궁','경복궁','창덕궁'],years:['1980년대','1990년대','2000년대']},
+ {place:'부산 남포동',hint:'영화 보고 씨앗호떡 줄 서던 거리예요.',era:'1990',year:'1990년대',places:['부산 남포동','대구 동성로','인천 차이나타운'],years:['1980년대','1990년대','2000년대']},
+ {place:'을지로',hint:'인쇄소 골목, 명함·전단 맞추러 가던 곳이에요.',era:'1980',year:'1980년대',places:['종로','을지로','명동'],years:['1970년대','1980년대','1990년대']},
+ {place:'연남동',hint:'철길 옆 동네, 지금은 카페 거리로 유명해요.',era:'1990',year:'1990년대',places:['연남동','성수동','망원동'],years:['1980년대','1990년대','2000년대']},
+ {place:'신촌',hint:'독수리다방 앞에서 약속 잡던 대학가예요.',era:'1990',year:'1990년대',places:['신촌','홍대','건대입구'],years:['1980년대','1990년대','2000년대']},
+ {place:'여의도광장',hint:'자전거·롤러스케이트 타러 가던 넓은 아스팔트 광장이에요.',era:'1980',year:'1980년대',places:['여의도광장','서울광장','광화문광장'],years:['1970년대','1980년대','1990년대']}
 ];
 function renderQuiz(){
   const today=todayStr();
@@ -309,9 +307,9 @@ function centerTileUrl(lat, lon, zoom) {
 
 const walkSteps = [
   ['골목 입구', '여기서부터 학교까지 걸어갔지요.'],
-  ['문방구 앞', '여기 문방구 있었지. 연필 한 자루 사던 곳이에요.'],
-  ['빨래 널린 골목', '이 골목으로 학교 갔지요.'],
-  ['시장 모퉁이', '장날이면 사람들로 북적였어요.'],
+  ['문방구 앞', '준비물 사러, 뽑기 하러 들르던 문방구예요.'],
+  ['학교 가는 골목', '가방 메고 친구랑 떠들며 걷던 길이에요.'],
+  ['분식집 모퉁이', '학교 끝나면 떡볶이 먹으러 몰려가던 곳이에요.'],
   ['학교 가는 길', '종소리가 들리면 뛰어가던 길이에요.'],
   ['우리 집 앞', '이렇게 변했지만, 추억은 남아있어요.']
 ];
@@ -460,7 +458,7 @@ els.fontBtn.addEventListener('click', () => {
 function loadMemories() {
   try { return JSON.parse(localStorage.getItem('geuttae-memories') || '[]'); } catch (e) { return []; }
 }
-const SEED_MEMORIES = ['여기 문방구에서 연필 한 자루 샀어요.', '학교 끝나면 분식집 떡볶이가 최고였지요.'];
+const SEED_MEMORIES = ['학교 앞 분식집 떡볶이 500원이던 시절이 그립네요.', '명동에서 약속 잡고 음악다방 가던 주말이 생각나요.'];
 function renderMemories() {
   els.memoryList.innerHTML = '';
   [...loadMemories().slice().reverse(), ...SEED_MEMORIES].forEach((text) => {
