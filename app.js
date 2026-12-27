@@ -31,7 +31,12 @@ let kakaoSdkPromise = null;
 const roadviewInstances = {};
 const kakaoMapInstances = {};  // containerId -> {map, marker}   // containerId -> kakao.maps.Roadview
 const roadviewTokens = {};      // containerId -> 최신 요청 번호(늦게 온 응답 무시)
-let roadviewClient = null;
+/* panoId 조회는 한 번에 하나씩만 한다.
+   처음 열 때 장소·비교·골목·산책 네 곳이 같은 RoadviewClient로 동시에 조회하면
+   콜백이 서로 덮여 응답이 오지 않거나 null로 떨어질 수 있다(혜화역 한복판에서도
+   '로드뷰 없음'이 뜨던 원인). 같은 좌표 결과는 캐시해 한 번만 조회한다. */
+let panoQueue = Promise.resolve();
+const panoCache = {};           // 'lat,lon'(소수 4자리) -> {panoId} 성공 결과만 캐시
 
 function loadKakaoSdk() {
   if (!KAKAO_JS_KEY) return Promise.reject(new Error('no-key'));
@@ -70,25 +75,56 @@ function roadviewFallback(container, statusEl, message) {
 }
 
 /* containerId 자리에 (lat, lon)에서 가장 가까운 로드뷰 실사 풍경을 띄운다.
-   - 반경을 100m→300m→500m→1km로 넓혀 가며 찾는다(골목·학교 안쪽 좌표 대응).
+   - 반경을 50m→100m→200m→400m로 넓혀 가며 찾는다. 카카오 공식 예제가 50m이고,
+     반경을 800m처럼 크게 잡으면 있는 로드뷰도 null로 돌아오는 사례가 보고돼 있다.
+   - 결과는 이유를 구분해 돌려준다: found(찾음) / none(모든 반경에서 null=진짜 없음)
+     / timeout(응답 없음) / error(예외). 시간초과를 '없음'으로 표시하면 안 된다.
    - 컨테이너가 화면에 보이는 상태(크기>0)에서 Roadview를 만든다.
      display:none/크기 0에서 만들면 카카오가 0px로 초기화해 실사가 안 뜬다. */
 function findNearestPanoId(position, radii) {
   return new Promise((resolve) => {
+    let sawTimeout = false;
+    let sawError = false;
     const tryNext = (i) => {
-      if (i >= radii.length) { resolve(null); return; }
+      if (i >= radii.length) {
+        resolve({ panoId: null, reason: sawTimeout ? 'timeout' : (sawError ? 'error' : 'none') });
+        return;
+      }
       let settled = false;
-      const timer = setTimeout(() => { if (!settled) { settled = true; tryNext(i + 1); } }, 4000);
+      const timer = setTimeout(() => {
+        if (!settled) { settled = true; sawTimeout = true; tryNext(i + 1); }
+      }, 4000);
       try {
-        roadviewClient.getNearestPanoId(position, radii[i], (panoId) => {
+        // 조회마다 새 클라이언트를 쓴다(동시 조회 콜백 덮어쓰기 방지).
+        const client = new window.kakao.maps.RoadviewClient();
+        client.getNearestPanoId(position, radii[i], (panoId) => {
           if (settled) return;
           settled = true; clearTimeout(timer);
-          if (panoId) resolve(panoId); else tryNext(i + 1);
+          if (panoId) resolve({ panoId, reason: 'found', radius: radii[i] });
+          else tryNext(i + 1);
         });
-      } catch (e) { clearTimeout(timer); tryNext(i + 1); }
+      } catch (e) { clearTimeout(timer); sawError = true; tryNext(i + 1); }
     };
     tryNext(0);
   });
+}
+/* panoId 조회를 직렬화하고 같은 좌표는 캐시한다. */
+function lookupPanoId(lat, lon) {
+  const key = lat.toFixed(4) + ',' + lon.toFixed(4);
+  if (panoCache[key]) return Promise.resolve(panoCache[key]);
+  const run = panoQueue.then(async () => {
+    if (panoCache[key]) return panoCache[key];
+    const position = new window.kakao.maps.LatLng(lat, lon);
+    let result = await findNearestPanoId(position, [50, 100, 200, 400]);
+    if (result.reason === 'timeout' || result.reason === 'error') {
+      // 응답이 없었던 경우만 한 번 더 시도한다(진짜 없음은 다시 묻지 않는다).
+      result = await findNearestPanoId(position, [50, 100, 200, 400]);
+    }
+    if (result.panoId) panoCache[key] = result;
+    return result;
+  });
+  panoQueue = run.catch(() => {});
+  return run;
 }
 function showRoadview(containerId, lat, lon) {
   const container = $(containerId);
@@ -103,11 +139,15 @@ function showRoadview(containerId, lat, lon) {
   loadKakaoSdk().then(async () => {
     if (roadviewTokens[containerId] !== token) return;
     const position = new window.kakao.maps.LatLng(lat, lon);
-    if (!roadviewClient) roadviewClient = new window.kakao.maps.RoadviewClient();
-    const panoId = await findNearestPanoId(position, [100, 300, 500, 1000]);
+    const { panoId, reason } = await lookupPanoId(lat, lon);
     if (roadviewTokens[containerId] !== token) return;
     if (!panoId) {
-      roadviewFallback(container, statusEl, '이 근처 1km 안에는 로드뷰 실사 풍경이 없어요. 지도로 보여드릴게요.');
+      const messages = {
+        none: '이 근처 400m 안에는 로드뷰 실사 풍경이 없어요. 지도로 보여드릴게요.',
+        timeout: '로드뷰 실사 풍경 응답이 늦어 불러오지 못했어요. 지도로 보여드릴게요. (진단: 응답 시간초과)',
+        error: '로드뷰 실사 풍경을 불러오는 중 오류가 났어요. 지도로 보여드릴게요. (진단: 조회 오류)'
+      };
+      roadviewFallback(container, statusEl, messages[reason] || messages.error);
       return;
     }
     // 컨테이너를 먼저 보이게 하고 실제 크기가 잡힌 다음 프레임에 만든다.
@@ -117,10 +157,28 @@ function showRoadview(containerId, lat, lon) {
     requestAnimationFrame(() => {
       if (roadviewTokens[containerId] !== token) return;
       try {
-        if (!roadviewInstances[containerId]) {
+        const isNewInstance = !roadviewInstances[containerId];
+        if (isNewInstance) {
           roadviewInstances[containerId] = new window.kakao.maps.Roadview(container);
         }
         const rv = roadviewInstances[containerId];
+        // 실사가 실제로 떴는지 init 이벤트로 확인한다(init은 인스턴스당 한 번만 온다).
+        // 안 뜨면 이유를 구분해 알린다.
+        if (isNewInstance) {
+          const initState = rv.__geuttaeInitState = { done: false };
+          initState.timer = setTimeout(() => {
+            if (initState.done || roadviewTokens[containerId] !== token) return;
+            roadviewFallback(container, statusEl, '로드뷰 실사 풍경이 화면에 뜨지 않았어요. 지도로 보여드릴게요. (진단: 화면 초기화 시간초과)');
+          }, 6000);
+        }
+        if (window.kakao.maps.event && !rv.__geuttaeInitBound) {
+          rv.__geuttaeInitBound = true;
+          window.kakao.maps.event.addListener(rv, 'init', () => {
+            const st = rv.__geuttaeInitState;
+            if (st) { st.done = true; clearTimeout(st.timer); }
+            try { if (rv.relayout) rv.relayout(); } catch (e) {}
+          });
+        }
         rv.setPanoId(panoId, position);
         if (rv.relayout) rv.relayout();
         // 레이아웃이 확정된 뒤 한 번 더 크기를 맞춘다(미리보기 iframe 대응).
@@ -128,12 +186,14 @@ function showRoadview(containerId, lat, lon) {
         if (statusEl) statusEl.textContent = '지금 거리 실사 풍경이에요. 손가락으로 돌려 볼 수 있어요.';
         if (containerId === 'courseRoadview') $('sceneryLabel').textContent = '지금 실사 풍경';
       } catch (e) {
-        roadviewFallback(container, statusEl, '실사 풍경을 불러오지 못했어요. 지도로 보여드릴게요.');
+        roadviewFallback(container, statusEl, '실사 풍경을 불러오지 못했어요. 지도로 보여드릴게요. (진단: 화면 표시 오류)');
       }
     });
-  }).catch(() => {
+  }).catch((e) => {
     if (roadviewTokens[containerId] !== token) return;
-    roadviewFallback(container, statusEl, '실사 풍경을 불러오지 못했어요. 도메인 등록을 확인해 주세요. 지도로 보여드릴게요.');
+    const why = e && e.message === 'sdk-timeout' ? 'SDK 응답 시간초과'
+      : e && e.message === 'no-key' ? '키 없음' : 'SDK 불러오기 실패(도메인 등록 확인)';
+    roadviewFallback(container, statusEl, '실사 풍경을 불러오지 못했어요. 지도로 보여드릴게요. (진단: ' + why + ')');
   });
 }
 window.addEventListener('resize', () => {
