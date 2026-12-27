@@ -158,7 +158,7 @@ function showRoadview(containerId, lat, lon) {
     if (!panoId) {
       const messages = {
         none: '이 근처 400m 안에는 로드뷰 실사 풍경이 없어요. 지도로 보여드릴게요.',
-        timeout: '로드뷰 실사 풍경 응답이 늦어 불러오지 못했어요. 지도로 보여드릴게요. (진단: 응답 시간초과)',
+        timeout: '로드뷰 실사 풍경 응답이 늦어 불러오지 못했어요. 지도로 보여드릴게요. (진단: 응답 시간초과, 접속 주소 ' + window.location.origin + ')',
         error: '로드뷰 실사 풍경을 불러오는 중 오류가 났어요. 지도로 보여드릴게요. (진단: 조회 오류)'
       };
       roadviewFallback(container, statusEl, messages[reason] || messages.error);

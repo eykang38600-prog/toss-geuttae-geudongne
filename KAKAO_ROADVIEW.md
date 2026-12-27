@@ -9,8 +9,20 @@
 
 ## 현재 상태 (2026-12-27 확인)
 
-- `config.js`의 `KAKAO_JS_KEY`는 비어 있다. 키는 보안 보관소에 연결됐지만
-  보관소 값을 코드로 읽어올 수 없어서, 배포 단계에서 키를 주입해야 한다.
+- `config.js`에 JavaScript 키가 들어가 있고, 카카오 콘솔 JS SDK 도메인에
+  `https://muse.ai`가 등록됐다. 지도 SDK와 지도는 미리보기에서 뜬다.
+- 그런데 미리보기에서 로드뷰 panoId 조회만 계속 응답 시간초과다.
+  미리보기는 iframe 안에서 열려 실제 접속 출처(origin)가 muse.ai와
+  다를 수 있고, 미리보기 환경의 보안 정책이 로드뷰 조회 요청을 막을 수도 있다.
+  진단 문구에 실제 접속 주소를 표시하게 했다.
+- 대안: 앱을 실제 주소(GitHub Pages)에 배포하고 그 주소를 JS SDK 도메인에
+  등록한다. 배포 주소는
+  `https://eykang38600-prog.github.io/toss-geuttae-geudongne/`이고,
+  카카오에 등록할 값은 `https://eykang38600-prog.github.io`이다.
+  `.github/workflows/pages.yml`이 main 푸시 때 자동 배포한다.
+  저장소가 비공개라 요금제에 따라 Pages가 안 될 수 있다. 그 경우
+  저장소 Settings → Pages에서 사용 가능 여부를 확인하거나, 저장소를
+  공개로 바꾸는 결정이 필요하다(사용자 결정).
 - JavaScript 키는 브라우저에서 보이는 공개 키다. 도메인 제한이 자물쇠 역할을
   하므로, 등록한 도메인에서만 동작한다. (어드민 키와는 다르다 — 어드민 키는
   절대 코드/채팅에 넣지 않는다.)
