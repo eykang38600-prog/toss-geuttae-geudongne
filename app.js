@@ -81,44 +81,49 @@ function roadviewFallback(container, statusEl, message) {
      / timeout(응답 없음) / error(예외). 시간초과를 '없음'으로 표시하면 안 된다.
    - 컨테이너가 화면에 보이는 상태(크기>0)에서 Roadview를 만든다.
      display:none/크기 0에서 만들면 카카오가 0px로 초기화해 실사가 안 뜬다. */
-function findNearestPanoId(position, radii) {
+function findNearestPanoId(position, radii, waitMs) {
+  /* 반경을 순서대로 기다리면 미리보기 환경에서 응답이 늦을 때
+     4초 x 4반경 x 재시도까지 겹쳐 시간초과로 끝난다.
+     모든 반경을 동시에 묻고, 먼저 찾은 결과를 쓰며, 최대 15초 기다린다. */
   return new Promise((resolve) => {
-    let sawTimeout = false;
-    let sawError = false;
-    const tryNext = (i) => {
-      if (i >= radii.length) {
-        resolve({ panoId: null, reason: sawTimeout ? 'timeout' : (sawError ? 'error' : 'none') });
-        return;
-      }
-      let settled = false;
-      const timer = setTimeout(() => {
-        if (!settled) { settled = true; sawTimeout = true; tryNext(i + 1); }
-      }, 4000);
+    let settled = false;
+    let nullCount = 0;
+    let errorCount = 0;
+    const finish = (result) => { if (!settled) { settled = true; clearTimeout(timer); resolve(result); } };
+    const timer = setTimeout(() => finish({ panoId: null, reason: 'timeout' }), waitMs || 15000);
+    radii.forEach((radius) => {
       try {
-        // 조회마다 새 클라이언트를 쓴다(동시 조회 콜백 덮어쓰기 방지).
         const client = new window.kakao.maps.RoadviewClient();
-        client.getNearestPanoId(position, radii[i], (panoId) => {
+        client.getNearestPanoId(position, radius, (panoId) => {
           if (settled) return;
-          settled = true; clearTimeout(timer);
-          if (panoId) resolve({ panoId, reason: 'found', radius: radii[i] });
-          else tryNext(i + 1);
+          if (panoId) finish({ panoId, reason: 'found', radius });
+          else if (++nullCount + errorCount >= radii.length) {
+            finish({ panoId: null, reason: errorCount ? 'error' : 'none' });
+          }
         });
-      } catch (e) { clearTimeout(timer); sawError = true; tryNext(i + 1); }
-    };
-    tryNext(0);
+      } catch (e) {
+        if (++errorCount + nullCount >= radii.length) finish({ panoId: null, reason: 'error' });
+      }
+    });
   });
 }
-/* panoId 조회를 직렬화하고 같은 좌표는 캐시한다. */
+/* panoId 조회를 직렬화하고 같은 좌표는 캐시한다.
+   시간초과면 좌표를 도로 쪽으로 조금 옮겨(동서남북 약 80m) 다시 묻는다.
+   기본 좌표가 건물·골목 안쪽이면 가장 가까운 촬영 지점을 못 찾을 수 있다. */
 function lookupPanoId(lat, lon) {
   const key = lat.toFixed(4) + ',' + lon.toFixed(4);
   if (panoCache[key]) return Promise.resolve(panoCache[key]);
   const run = panoQueue.then(async () => {
     if (panoCache[key]) return panoCache[key];
-    const position = new window.kakao.maps.LatLng(lat, lon);
-    let result = await findNearestPanoId(position, [50, 100, 200, 400]);
-    if (result.reason === 'timeout' || result.reason === 'error') {
-      // 응답이 없었던 경우만 한 번 더 시도한다(진짜 없음은 다시 묻지 않는다).
-      result = await findNearestPanoId(position, [50, 100, 200, 400]);
+    const offsets = [[0,0],[0.0007,0],[-0.0007,0],[0,0.0009],[0,-0.0009]];
+    let result = { panoId: null, reason: 'timeout' };
+    for (const [dLat, dLon] of offsets) {
+      const position = new window.kakao.maps.LatLng(lat + dLat, lon + dLon);
+      result = await findNearestPanoId(position, [50, 100, 200, 400], dLat === 0 && dLon === 0 ? 15000 : 6000);
+      if (result.panoId) break;
+      if (result.reason === 'none') continue;
+      // 시간초과/오류면 잠시 쉬고 다음 좌표로 재시도
+      await new Promise((r) => setTimeout(r, 800));
     }
     if (result.panoId) panoCache[key] = result;
     return result;
@@ -136,6 +141,15 @@ function showRoadview(containerId, lat, lon) {
     return;
   }
   if (statusEl) statusEl.textContent = '지금 거리 실사 풍경을 불러오는 중이에요…';
+  // 화면 밖에 있는 로드뷰까지 한꺼번에 조회하면 큐가 막힌다.
+  // 보이기 시작할 때 조회한다(비교 화면이 먼저 보이므로 우선순위가 된다).
+  if ('IntersectionObserver' in window && container.getBoundingClientRect().top > window.innerHeight * 1.5) {
+    const io = new IntersectionObserver((entries) => {
+      if (entries.some((e) => e.isIntersecting)) { io.disconnect(); showRoadview(containerId, lat, lon); }
+    }, { rootMargin: '300px' });
+    io.observe(container);
+    return;
+  }
   loadKakaoSdk().then(async () => {
     if (roadviewTokens[containerId] !== token) return;
     const position = new window.kakao.maps.LatLng(lat, lon);
