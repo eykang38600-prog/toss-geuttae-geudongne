@@ -489,6 +489,8 @@ els.memoryForm.addEventListener('submit', (e) => {
 
 window.addEventListener('resize', renderPlace);
 updateCompare();
+/* 카카오 JS SDK 도메인 등록용: 현재 접속 주소(origin)를 그대로 보여준다. */
+(function(){const el=$('originDiag');if(el)el.textContent='카카오 도메인 등록용 주소: '+(window.location.origin||'(확인 불가)');})();
 renderMemories();
 renderGame();
 renderQuiz();
