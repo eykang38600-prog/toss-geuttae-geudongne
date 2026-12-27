@@ -159,9 +159,30 @@ function addStamp(name){
   let bonus=(game.attendance.streak%7===0)?30:0;
   setTimeout(()=>addPoints(5+bonus,bonus?`🎉 ${game.attendance.streak}일 연속 출석! 보너스 포함 +${5+bonus}점`:`🎉 출석 +5점 · ${game.attendance.streak}일 연속`),600);
 })();
+/* 실제 옛 사진 — 서울기록원 서울사진아카이브, 이용유형 '제한없음' 확인(2026-12-27).
+   사진마다 출처 표기를 함께 보여준다. 상업 이용금지 자료(교동초·중동고 등)는 넣지 않는다. */
+const PHOTO_CREDIT='출처: 서울기록원 서울사진아카이브';
+const OLD_PHOTOS={
+ daehakro:{src:(window.GEUTTAE_PHOTOS&&window.GEUTTAE_PHOTOS.daehakro)||'./photos/daehakro-1985.jpg',caption:'1985년 동숭동 대학로 모습',credit:PHOTO_CREDIT+' · 동숭동 대학로 모습(1985-05-02)'},
+ geumho:{src:(window.GEUTTAE_PHOTOS&&window.GEUTTAE_PHOTOS.geumho)||'./photos/school-geumho-1960.jpg',caption:'1960년 금호국민학교 졸업식',credit:PHOTO_CREDIT+' · 1960년 금호국민학교 졸업식(1960-03-05)'},
+ jeongok:{src:(window.GEUTTAE_PHOTOS&&window.GEUTTAE_PHOTOS.jeongok)||'./photos/school-jeongok-1962.jpg',caption:'신축 전곡국민학교 전경',credit:PHOTO_CREDIT+' · 신축 전곡국민학교 전경(1962-05-12)'},
+ bogwang:{src:(window.GEUTTAE_PHOTOS&&window.GEUTTAE_PHOTOS.bogwang)||'./photos/school-bogwang-1962.jpg',caption:'보광국민학교 개교식',credit:PHOTO_CREDIT+' · 보광국민학교 개교식(1962-06-22)'}
+};
+/* 장소 이름으로 옛 사진을 찾는다. 아직 사진이 없는 장소는 null. */
+function oldPhotoForPlace(name){
+  const n=String(name||'');
+  if(/혜화|대학로|동숭동|마로니에/.test(n))return OLD_PHOTOS.daehakro;
+  if(/금호/.test(n))return OLD_PHOTOS.geumho;
+  if(/전곡/.test(n))return OLD_PHOTOS.jeongok;
+  if(/보광/.test(n))return OLD_PHOTOS.bogwang;
+  return null;
+}
 /* 오늘의 그 장소 퀴즈 */
 const QUIZZES=[
- {place:'혜화역',hint:'대학로 연극 보러 가던 역 앞, 분식집이 줄지어 있었어요.',era:'1980',year:'1980년대',places:['혜화역','신촌역','왕십리역'],years:['1970년대','1980년대','1990년대']},
+ {place:'대학로',hint:'연극 보러 가던 거리, 혜화역 앞 큰길이에요.',era:'1980',year:'1980년대',places:['대학로','신촌역 앞','왕십리역 앞'],years:['1970년대','1980년대','1990년대'],photo:'daehakro'},
+ {place:'금호국민학교',hint:'운동장에 전교생이 모여 졸업식을 하던 그때 그 국민학교예요.',era:'1960',year:'1960년대',places:['금호국민학교','보광국민학교','전곡국민학교'],years:['1950년대','1960년대','1970년대'],photo:'geumho'},
+ {place:'전곡국민학교',hint:'새로 지은 교사 앞에 흙 운동장이 넓게 펼쳐져 있어요.',era:'1960',year:'1960년대',places:['보광국민학교','전곡국민학교','금호국민학교'],years:['1950년대','1960년대','1970년대'],photo:'jeongok'},
+ {place:'보광국민학교',hint:'이태원에 새 학교가 문을 열던 날, 아이들이 운동장에 모였어요.',era:'1960',year:'1960년대',places:['전곡국민학교','금호국민학교','보광국민학교'],years:['1950년대','1960년대','1970년대'],photo:'bogwang'},
  {place:'남대문시장',hint:'명절이면 장 보러 온 사람들로 발 디딜 틈이 없었어요.',era:'1970',year:'1970년대',places:['남대문시장','동대문시장','광장시장'],years:['1970년대','1980년대','1990년대']},
  {place:'경복궁',hint:'수학여행 사진마다 빠지지 않던 궁궐 앞이에요.',era:'1990',year:'1990년대',places:['덕수궁','경복궁','창덕궁'],years:['1970년대','1980년대','1990년대']},
  {place:'부산 남포동',hint:'영화제 거리, 씨앗호떡 줄이 길게 늘어서던 곳이에요.',era:'1990',year:'1990년대',places:['부산 남포동','대구 동성로','인천 차이나타운'],years:['1980년대','1990년대','2000년대']},
@@ -176,6 +197,21 @@ function renderQuiz(){
   const q=QUIZZES[idx];
   $('quizPhoto').dataset.era=q.era;
   $('quizHint').textContent='힌트: '+q.hint;
+  const qp=q.photo?OLD_PHOTOS[q.photo]:null;
+  const qimg=$('quizPhotoImg');
+  if(qp){
+    qimg.src=qp.src;qimg.alt=qp.caption;qimg.hidden=false;
+    $('quizPhoto').classList.add('has-photo');
+    $('quizPhotoLabel').textContent='실제 옛 사진';
+    $('quizPhotoMark').hidden=true;
+    $('quizPhotoCredit').textContent=qp.credit;
+  }else{
+    qimg.hidden=true;qimg.removeAttribute('src');
+    $('quizPhoto').classList.remove('has-photo');
+    $('quizPhotoLabel').textContent='실제 옛 사진이 들어갈 자리';
+    $('quizPhotoMark').hidden=false;
+    $('quizPhotoCredit').textContent='';
+  }
   const po=$('placeOptions');po.innerHTML='';
   q.places.forEach(name=>{
     const b=document.createElement('button');b.type='button';b.textContent=name;
@@ -298,8 +334,31 @@ function renderWalk() {
   }
 }
 
+let userUploadedPhoto=false;
 function renderPlace() {
   els.placeName.textContent = state.placeName;
+  // 옛 실사가 있는 장소(혜화역·대학로 등)는 그때 모습을 바로 보여준다.
+  const old=oldPhotoForPlace(state.placeName);
+  const fig=$('oldPlacePhoto');
+  if(old){
+    $('oldPlaceImg').src=old.src;
+    $('oldPlaceImg').alt=old.caption;
+    $('oldPlaceCaption').textContent='그때 모습 · '+old.caption;
+    $('oldPlaceCredit').textContent=old.credit;
+    fig.hidden=false;
+    if(!userUploadedPhoto){
+      els.compareOld.style.backgroundImage=`url("${old.src}")`;
+      els.compareOld.classList.add('has-photo');
+      $('compareOldCredit').textContent='그때 사진: '+old.caption+' · '+old.credit;
+    }
+  }else{
+    fig.hidden=true;
+    if(!userUploadedPhoto){
+      els.compareOld.style.backgroundImage='';
+      els.compareOld.classList.remove('has-photo');
+      $('compareOldCredit').textContent='';
+    }
+  }
   renderTiles(els.map, state.lat, state.lon, state.zoom);
   els.compareNow.style.backgroundImage = `url("${centerTileUrl(state.lat, state.lon, state.zoom)}")`;
   els.compareNow.classList.add('has-map');
@@ -357,8 +416,10 @@ els.photoInput.addEventListener('change', () => {
   const file = els.photoInput.files && els.photoInput.files[0];
   if (!file) return;
   const url = URL.createObjectURL(file);
+  userUploadedPhoto=true;
   els.compareOld.style.backgroundImage = `url("${url}")`;
   els.compareOld.classList.add('has-photo');
+  $('compareOldCredit').textContent='그때 사진: 내가 올린 사진';
   document.getElementById('compare').scrollIntoView({ behavior: 'smooth', block: 'center' });
 });
 

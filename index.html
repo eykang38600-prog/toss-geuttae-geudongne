@@ -31,10 +31,12 @@
     <h2 id="quizTitle">오늘의 그 장소</h2>
     <p class="hint">옛 모습을 보고 장소를 맞혀 보세요. 맞히면 10점, 연도까지 맞히면 10점 더!</p>
     <div class="quiz-photo" id="quizPhoto">
-      <span class="quiz-photo-label">실제 옛 사진이 들어갈 자리</span>
-      <span class="quiz-photo-mark" aria-hidden="true">?</span>
+      <img id="quizPhotoImg" alt="옛 사진 퀴즈" hidden>
+      <span class="quiz-photo-label" id="quizPhotoLabel">실제 옛 사진이 들어갈 자리</span>
+      <span class="quiz-photo-mark" id="quizPhotoMark" aria-hidden="true">?</span>
       <span class="quiz-hint" id="quizHint"></span>
     </div>
+    <p class="photo-credit" id="quizPhotoCredit"></p>
     <p class="quiz-question">여기는 어디일까요?</p>
     <div class="quiz-options" id="placeOptions"></div>
     <div id="yearQuiz" hidden>
@@ -59,6 +61,7 @@
       <button class="primary" type="submit">찾기</button>
     </form>
     <div class="chips" aria-label="예시 장소">
+      <button type="button" data-query="서울 종로구 혜화역">혜화역·대학로</button>
       <button type="button" data-query="서울 종로구 혜화동">혜화동</button>
       <button type="button" data-query="서울 마포구 연남동">연남동</button>
       <button type="button" data-query="서울 중구 을지로">을지로</button>
@@ -76,6 +79,13 @@
       </div>
     </div>
     <p class="place-name" id="placeName">먼저 동네를 찾아보세요.</p>
+    <figure class="old-place-photo" id="oldPlacePhoto" hidden>
+      <img id="oldPlaceImg" alt="">
+      <figcaption>
+        <strong id="oldPlaceCaption"></strong>
+        <span class="photo-credit" id="oldPlaceCredit"></span>
+      </figcaption>
+    </figure>
     <div class="roadview-box" id="placeRoadview" aria-label="지금 모습 실사 풍경">
       <span class="roadview-fallback">실사 풍경이 들어갈 자리<br><small>카카오 로드뷰 연동 후 지금 거리 모습이 보여요</small></span>
     </div>
@@ -102,6 +112,7 @@
     </div>
     <label class="slider-label" for="compareSlider">손잡이를 좌우로 움직여 보세요</label>
     <input id="compareSlider" type="range" min="0" max="100" value="50">
+    <p class="photo-credit" id="compareOldCredit"></p>
     <p class="diff-status" id="diffStatus" role="status">달라진 곳 3개를 눌러 찾아보세요. 하나 찾을 때마다 5점!</p>
     <p class="slogan small-slogan">이렇게 변했지만, 추억은 남아있어요.</p>
   </section>
@@ -179,6 +190,7 @@
 </main>
 <div id="celebrate" class="celebrate" role="status" aria-live="polite" hidden></div>
 <script src="./config.js"></script>
+<script src="./photos/photos.js"></script>
 <script src="./app.js"></script>
 </body>
 </html>
