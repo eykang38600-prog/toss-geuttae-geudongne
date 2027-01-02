@@ -543,6 +543,104 @@ els.photoInput.addEventListener('change', () => {
   document.getElementById('compare').scrollIntoView({ behavior: 'smooth', block: 'center' });
 });
 
+/* 추억 카드: 옛 사진 + 장소 이름 + 한 줄 문구를 1080x1350 이미지로 그린다.
+   지금 모습(로드뷰)은 캡처할 수 없어서 카드에는 '지금' 칸으로 장소 이름을 넣는다. */
+function loadCardImage(src){
+  return new Promise(resolve=>{
+    if(!src){resolve(null);return;}
+    const img=new Image();
+    img.onload=()=>resolve(img);
+    img.onerror=()=>resolve(null);
+    img.src=src;
+  });
+}
+function drawCover(ctx,img,x,y,w,h){
+  const s=Math.max(w/img.naturalWidth,h/img.naturalHeight);
+  const sw=w/s, sh=h/s;
+  const sx=(img.naturalWidth-sw)/2, sy=(img.naturalHeight-sh)/2;
+  ctx.drawImage(img,sx,sy,sw,sh,x,y,w,h);
+}
+async function buildShareCard(){
+  const W=1080,H=1350;
+  const c=document.createElement('canvas');
+  c.width=W;c.height=H;
+  const ctx=c.getContext('2d');
+  const place=state.placeName||'우리 동네';
+  const bg=getComputedStyle(els.compareOld).backgroundImage;
+  const m=bg&&bg.match(/url\(["']?(.*?)["']?\)/);
+  const oldImg=await loadCardImage(m?m[1]:null);
+
+  ctx.fillStyle='#fbf6ec';
+  ctx.fillRect(0,0,W,H);
+
+  // 위: 그때 사진
+  const photoH=760;
+  if(oldImg){
+    drawCover(ctx,oldImg,0,0,W,photoH);
+  }else{
+    ctx.fillStyle='#e7dcc8';
+    ctx.fillRect(0,0,W,photoH);
+    ctx.fillStyle='#6b5a44';
+    ctx.font='bold 56px "Malgun Gothic", sans-serif';
+    ctx.textAlign='center';
+    ctx.fillText('그때 사진은 아직 없어요',W/2,photoH/2);
+  }
+  ctx.fillStyle='rgba(0,0,0,0.55)';
+  ctx.fillRect(40,40,140,64);
+  ctx.fillStyle='#fff';
+  ctx.font='bold 40px "Malgun Gothic", sans-serif';
+  ctx.textAlign='center';
+  ctx.fillText('그때',110,86);
+
+  // 아래: 지금 칸 + 문구
+  ctx.fillStyle='#1f3b2d';
+  ctx.fillRect(0,photoH,W,H-photoH);
+  ctx.fillStyle='#fbf6ec';
+  ctx.textAlign='left';
+  ctx.font='bold 34px "Malgun Gothic", sans-serif';
+  ctx.fillText('지금',60,photoH+90);
+  ctx.font='bold 72px "Malgun Gothic", sans-serif';
+  const shortPlace=place.length>14?place.slice(0,14)+'…':place;
+  ctx.fillText(shortPlace,60,photoH+180);
+  ctx.font='bold 52px "Malgun Gothic", sans-serif';
+  ctx.fillStyle='#f5d27a';
+  ctx.fillText('이렇게 변했지만, 추억은 남아있어요.',60,photoH+300);
+  ctx.fillStyle='#ffffff';
+  ctx.font='36px "Malgun Gothic", sans-serif';
+  ctx.fillText('그때, 그동네 · 우리 동네 옛 모습 찾아보기',60,H-80);
+  return c;
+}
+async function shareMemoryCard(){
+  const status=$('shareStatus');
+  if(!state.placeName){
+    status.textContent='먼저 위에서 동네를 찾아 주세요.';
+    return;
+  }
+  status.textContent='카드를 만드는 중이에요…';
+  try{
+    const canvas=await buildShareCard();
+    const blob=await new Promise(r=>canvas.toBlob(r,'image/png'));
+    if(!blob) throw new Error('blob');
+    const file=new File([blob],'geuttae-card.png',{type:'image/png'});
+    if(navigator.canShare&&navigator.canShare({files:[file]})){
+      await navigator.share({files:[file],title:'그때, 그동네',text:state.placeName+' · 이렇게 변했지만, 추억은 남아있어요.'});
+      status.textContent='카드를 보냈어요.';
+    }else{
+      const a=document.createElement('a');
+      a.href=URL.createObjectURL(blob);
+      a.download='geuttae-card.png';
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      status.textContent='카드 이미지를 저장했어요. 카카오톡 등에서 이 사진을 보내 주세요.';
+    }
+  }catch(e){
+    if(e&&e.name==='AbortError'){status.textContent='';return;}
+    status.textContent='카드를 만들지 못했어요. 다시 한 번 눌러 주세요.';
+  }
+}
+$('shareCardBtn').addEventListener('click',shareMemoryCard);
+
 function updateCompare() {
   const v = Number(els.compareSlider.value);
   els.compareOld.style.clipPath = `inset(0 ${100 - v}% 0 0)`;
